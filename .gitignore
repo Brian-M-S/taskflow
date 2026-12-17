@@ -126,3 +126,6 @@ coverage/
 
 # Frontend source lib (Next.js) — must NOT be caught by the Python lib/ rule above
 !frontend/lib/
+
+# TypeScript incremental build cache
+*.tsbuildinfo
