@@ -40,7 +40,8 @@ jobs:
     name: qa
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # Up to ~35 minutes waiting for Review, then the stack and the Tester.
+    timeout-minutes: 60
     services:
       postgres:
         image: postgres:15
@@ -100,15 +101,15 @@ jobs:
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          # Poll for up to ~25 minutes (comfortably past Review's own 20-minute
+          # Poll for up to ~35 minutes (comfortably past Review's own 30-minute
           # timeout) so a slow-but-successful Review doesn't get skipped by a race.
           echo "Polling the 'review' check-run on $SHA..."
           conclusion="timeout"
-          for i in $(seq 1 50); do
+          for i in $(seq 1 70); do
             run="$(gh api "repos/$REPO/commits/$SHA/check-runs" \
               --jq '[.check_runs[] | select(.name=="review")] | sort_by(.started_at) | last')"
             status="$(echo "$run" | jq -r 'if . == null then "not_started" else (.status // "queued") end')"
-            echo "attempt $i/50: status=$status"
+            echo "attempt $i/70: status=$status"
             if [ "$status" = "completed" ]; then
               conclusion="$(echo "$run" | jq -r '.conclusion')"
               break
@@ -301,7 +302,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # See agent-review.yml for why `allowed_bots` is needed for our own bot's PRs.
-          allowed_bots: "claude"
+          allowed_bots: "claude,kelpie-koalvia-brian,kelpie-agent"
           track_progress: true
           prompt: |
             You are the read-only Tester (QA) agent for this repository. Operate
